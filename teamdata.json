@@ -4,45 +4,49 @@
     "teamNaam": "MO10 - Blauw",
     "positions": {
       "Ada": {
-        "zone": "veld",
-        "sx": 44.47,
-        "sy": 215
+        "zone": "wissel"
       },
       "Nina": {
         "zone": "afgemeld"
       },
       "Mathilde": {
-        "zone": "wissel"
+        "zone": "veld",
+        "sx": 143.27,
+        "sy": 105.68
       },
       "Isabel": {
-        "zone": "afgemeld"
+        "zone": "veld",
+        "sx": 406.73,
+        "sy": 105.68
       },
       "Renske": {
         "zone": "afgemeld"
       },
       "Vivièn": {
         "zone": "veld",
-        "sx": 143.27,
-        "sy": 324.32
+        "sx": 44.47,
+        "sy": 215
       },
       "Rosie": {
+        "zone": "veld",
+        "sx": 110.33,
+        "sy": 324.32
+      },
+      "Noralie": {
         "zone": "veld",
         "sx": 275,
         "sy": 215
       },
-      "Noralie": {
-        "zone": "afgemeld"
-      },
       "Faye": {
-        "zone": "wissel"
-      },
-      "Doutzen": {
         "zone": "veld",
         "sx": 406.73,
-        "sy": 105.68
+        "sy": 324.32
+      },
+      "Doutzen": {
+        "zone": "wissel"
       }
     },
-    "updatedAt": "2026-11-23T14:32:25.771Z"
+    "updatedAt": "2026-11-29T10:22:13.056Z"
   },
   "zaal": {
     "teamNaam": "MHC Alliance MO10",
