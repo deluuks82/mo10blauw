@@ -7,7 +7,7 @@
         "zone": "wissel"
       },
       "Nina": {
-        "zone": "afgemeld"
+        "zone": "wissel"
       },
       "Mathilde": {
         "zone": "veld",
@@ -20,7 +20,7 @@
         "sy": 105.68
       },
       "Renske": {
-        "zone": "afgemeld"
+        "zone": "wissel"
       },
       "Vivièn": {
         "zone": "veld",
@@ -46,7 +46,7 @@
         "zone": "wissel"
       }
     },
-    "updatedAt": "2026-11-29T10:22:13.056Z"
+    "updatedAt": "2026-11-30T16:17:46.736Z"
   },
   "zaal": {
     "teamNaam": "MHC Alliance MO10",
