@@ -55,6 +55,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke
 .duties{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(56px,auto);align-items:stretch;gap:10px;padding:14px}
 .duty{display:flex;align-items:center;gap:9px;background:var(--bg);border-radius:12px;padding:10px;min-width:0;height:100%}
 .duty.wide{grid-column:1/-1}
+.duty.wide b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
 .ic{width:30px;height:30px;border-radius:9px;background:var(--green-light);color:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .ic svg.i{width:16px;height:16px;stroke-width:2.2}
 .duty>div:last-child{min-width:0}
@@ -1232,14 +1233,16 @@ function pxGroups(){
 function pxFirst(ms,k){for(var i=0;i<ms.length;i++){var v=ms[i][k];if(Array.isArray(v)?v.length:v)return v;}return"";}
 function pxDuty(ic,l,v,cls){var val=(typeof v==="string"&&v.indexOf('<span class="keeper-list">')===0)?v:esc(v);return'<div class="duty'+(cls?" "+cls:"")+'"><div class="ic">'+ICON[ic]+'</div><div><small>'+l+'</small><b>'+val+'</b></div></div>';}
 // --- losse wedstrijd (veld-weergave) ---
+function pxVerz(t,p){t=String(t||"").trim();p=String(p||"").trim();if(t&&p)return t+" bij "+p;return t||(p?"Bij "+p:"");}
 function pxDuties(m,metTenue){
-  var th=m.type==="Thuis",h="",rij=m.rijden&&m.rijden.length?m.rijden.join(", "):"";
-  if(m.fluiten)h+=pxDuty("whistle","Fluiten",m.fluiten);
+  var th=m.type==="Thuis",h="",rij=m.rijden&&m.rijden.length?m.rijden.join(", "):"",vz=pxVerz(m.tijd_verzamelen,m.plaats_verzamelen);
+  if(vz)h+=pxDuty("pin","Verzamelen",vz,"wide");
+  if(!th||rij)h+=pxDuty("car","Rijden",rij||"NNB","wide");
   if(m.keeper)h+=pxDuty("glove","Keepen",m.keeper);
-  if(m.wedstrijdleiding)h+=pxDuty("team","Wedstrijdleiding",m.wedstrijdleiding);if(m.fruit)h+=pxDuty("fruit","Fruit",m.fruit);
-  if(!th||rij)h+=pxDuty("car","Rijden",rij||"NNB");
-  if(m.plaats_verzamelen)h+=pxDuty("pin","Verzamelen bij",m.plaats_verzamelen,"wide");
-  if(m.veld)h+=pxDuty("field",m.competitie==="Zaal"?"Veld in zaal":"Veld",m.veld);
+  if(m.fluiten)h+=pxDuty("whistle","Fluiten",m.fluiten);
+  if(m.wedstrijdleiding)h+=pxDuty("team","Wedstrijdleiding",m.wedstrijdleiding,"wide");
+  if(m.veld)h+=pxDuty("field",m.competitie==="Zaal"?"Veld in zaal":"Veld",m.veld,"wide");
+  if(m.fruit)h+=pxDuty("fruit","Fruit",m.fruit,"wide");
   if(metTenue&&m.tenue)h+=pxDuty("shirt","Tenue",m.tenue,"wide");
   if(m.afgemeld)h+=pxDuty("x","Afgemeld",m.afgemeld,"afg wide");
   return h?'<div class="duties">'+h+'</div>':"";
@@ -1267,11 +1270,11 @@ function pxPer(ms,k){var f=ms.map(function(x){return x[k]||"";}).filter(Boolean)
 function pxGroupDuties(ms,metTenue){
   var m=ms[0],th=m.type==="Thuis",h="",rij=pxFirst(ms,"rijden");if(Array.isArray(rij))rij=rij.join(", ");
   var zl=pxFirst(ms,"zaalleiding"),wl=esc(leidingText(ms)),fl=pxPer(ms,"fluiten"),kp=pxPer(ms,"keeper"),fr=pxFirst(ms,"fruit"),pv=pxFirst(ms,"plaats_verzamelen"),te=pxPer(ms,"tenue"),af=pxFirst(ms,"afgemeld"),tv=pxFirst(ms,"tijd_verzamelen");
-  if(tv)h+=pxDuty("timer","Verzamelen",tv);
-  if(pv)h+=pxDuty("pin","Verzamelen bij",pv);
-  if(!th||rij)h+=pxDuty("car","Rijden",rij||"NNB");
-  if(zl)h+=pxDuty("team","Zaalleiding",zl);if(wl)h+=pxDuty("team","Wedstrijdleiding",wl);
-  if(kp)h+=pxDuty("glove","Keepen",kp);if(fl)h+=pxDuty("whistle","Fluiten",fl);if(fr)h+=pxDuty("fruit","Fruit",fr);
+  var vz=pxVerz(tv,pv);if(vz)h+=pxDuty("pin","Verzamelen",vz,"wide");
+  if(!th||rij)h+=pxDuty("car","Rijden",rij||"NNB","wide");
+  if(kp)h+=pxDuty("glove","Keepen",kp);if(fl)h+=pxDuty("whistle","Fluiten",fl);
+  if(zl)h+=pxDuty("team","Zaalleiding",zl,"wide");if(wl)h+=pxDuty("team","Wedstrijdleiding",wl,"wide");
+  if(fr)h+=pxDuty("fruit","Fruit",fr,"wide");
   if(metTenue&&te)h+=pxDuty("shirt","Tenue",te,"wide");
   if(af)h+=pxDuty("x","Afgemeld",af,"afg wide");
   return h?'<div class="duties">'+h+'</div>':"";
@@ -1468,46 +1471,48 @@ function shareLineup(){
 
     var gap=30,fieldH=availH,fieldW=Math.round(fieldH*590/954),fx=W-P-fieldW,fy=bodyY,leftW=fx-gap-P;
     var det=[];
-    function perW(k){var v=gm.map(function(q){return q[k]||"";}).filter(Boolean);if(v.length>1&&v.some(function(z){return z!==v[0];}))return gm.map(function(q,j){return q[k]?("W"+(q.wedstrijd||j+1)+" "+q[k]):"";}).filter(Boolean).join(" · ");return v[0]||"";}
-      if(m&&multi){var th=m.type==="Thuis",rj=gf("rijden"),fl=perW("fluiten"),kp=perW("keeper"),wl=leidingText(gm),zl=gf("zaalleiding"),fr=gf("fruit"),te=perW("tenue");
-        det.push(["Verzamelen",gf("tijd_verzamelen")||"NNB"]);if(gf("plaats_verzamelen"))det.push(["Verzamelen bij",gf("plaats_verzamelen")]);
+    function perW(k,sep){var v=gm.map(function(q){return q[k]||"";}).filter(Boolean);if(v.length>1&&v.some(function(z){return z!==v[0];}))return gm.map(function(q,j){return q[k]?("W"+(q.wedstrijd||j+1)+" "+q[k]):"";}).filter(Boolean).join(sep||" · ");return v[0]||"";}
+      if(m&&multi){var th=m.type==="Thuis",rj=gf("rijden"),fl=perW("fluiten"),kp=perW("keeper"),wl=leidingText(gm),zl=gf("zaalleiding"),fr=gf("fruit"),te=perW("tenue","\n");
+        det.push(["Verzamelen",pxVerz(gf("tijd_verzamelen"),gf("plaats_verzamelen"))||"NNB"]);if(rj&&rj.length)det.push(["Rijden",rj.join(", ")]);else if(!th)det.push(["Rijden","NNB"]);
         if(zl)det.push(["Zaalleiding",zl]);if(wl)det.push(["Wedstrijdleiding",wl]);if(fl)det.push(["Fluiten",fl]);if(kp)det.push(["Keepen",kp]);if(fr)det.push(["Fruit",fr]);
-        if(rj&&rj.length)det.push(["Rijden",rj.join(", ")]);else if(!th)det.push(["Rijden","NNB"]);if(te)det.push(["Tenue",te]);
+        if(te)det.push(["Tenue",te]);
       }else if(m){var th=m.type==="Thuis";
-      det.push(["Verzamelen",m.tijd_verzamelen||"NNB"]);
-        if(m.plaats_verzamelen)det.push(["Verzamelen bij",m.plaats_verzamelen]);
+      det.push(["Verzamelen",pxVerz(m.tijd_verzamelen,m.plaats_verzamelen)||"NNB"]);
+      if(m.rijden&&m.rijden.length)det.push(["Rijden",m.rijden.join(", ")]);else if(!th)det.push(["Rijden","NNB"]);
       det.push(["Start wedstrijd",m.tijd_wedstrijd||"NNB"]);
       if(m.veld)det.push([m.competitie==="Zaal"?"Veld in zaal":"Veld",m.veld]);
       if(m.zaalleiding)det.push(["Zaalleiding",m.zaalleiding]);if(m.wedstrijdleiding){var wm=isZaal?MATCHES.filter(function(q){return q.competitie==="Zaal"&&q.dag===m.dag&&q.maand===m.maand;}).map(function(q){return q.wedstrijdleiding||"";}).filter(Boolean):[m.wedstrijdleiding];det.push(["Wedstrijdleiding",wm.join(", ")]);}
       if(m.fluiten)det.push(["Fluiten",m.fluiten]);if(m.keeper){var km=[m];if(isZaal)km=MATCHES.filter(function(q){return q.competitie==="Zaal"&&q.dag===m.dag&&q.maand===m.maand;});var kv=km.map(function(q){return q.keeper||"";}).filter(Boolean);var kt=(kv.length>1&&kv.some(function(v){return v!==kv[0];}))?km.map(function(q,j){return q.keeper?("W"+(q.wedstrijd||j+1)+" "+q.keeper):"";}).filter(Boolean).join(" · "):m.keeper;det.push(["Keepen",kt]);}if(m.fruit)det.push(["Fruit",m.fruit]);
-      if(m.rijden&&m.rijden.length)det.push(["Rijden",m.rijden.join(", ")]);else if(!th)det.push(["Rijden","NNB"]);
       if(m.tenue)det.push(["Tenue",m.tenue]);
     }
     var noteTxt=m?(multi?gm.map(function(q){return q.bijzonderheden||"";}).filter(function(v,j,a){return v&&a.indexOf(v)===j;}).join(" · "):(m.bijzonderheden||"")):"",note=noteTxt?1:0,totalCards=Math.max(1,det.length+note);
     var cardH=Math.max(56,Math.min(124,Math.floor((availH-10*(totalCards-1))/totalCards)));
     var cardGap=totalCards>1?(availH-cardH*totalCards)/(totalCards-1):0;
     var ly=bodyY;
-    det.forEach(function(r){var cy=ly+cardH/2,T=Math.min(52,cardH-24),tx=P+22+T+20;x.fillStyle="#fff";roundRect(x,P,ly,leftW,cardH,20);x.fill();x.fillStyle="#E6F1EC";roundRect(x,P+22,cy-T/2,T,T,14);x.fill();drawInfoIcon(x,r[0],P+22+T/2,cy,Math.round(T*.27));x.fillStyle="#7A746A";x.font="700 16px "+F;x.fillText(r[0].toUpperCase(),tx,cy-9);x.fillStyle="#111";x.font="800 25px "+F;x.fillText(fit(x,r[1],leftW-(tx-P)-22),tx,cy+23);ly+=cardH+cardGap;});
-    if(note){x.fillStyle="#FFF7E6";roundRect(x,P,ly,leftW,cardH,20);x.fill();var ncy=ly+cardH/2;x.fillStyle="#92400E";x.font="700 21px "+F;var nw=String(noteTxt).split(/\s+/),nl=[""],nmax=leftW-48;nw.forEach(function(w){var t=nl[nl.length-1]?nl[nl.length-1]+" "+w:w;if(x.measureText(t).width<=nmax||!nl[nl.length-1])nl[nl.length-1]=t;else nl.push(w);});if(nl.length>2){nl=[nl[0],nl.slice(1).join(" ")];}if(nl.length===2)nl[1]=fit(x,nl[1],nmax);else nl[0]=fit(x,nl[0],nmax);var lh=27,ty=ncy-((nl.length)*lh)/2+8;x.font="700 16px "+F;x.fillText("BIJZONDERHEDEN",P+24,ty-4);x.font="700 21px "+F;nl.forEach(function(l,li){x.fillText(l,P+24,ty+24+li*lh);});}
+    var VF="800 24px "+F,VLH=30;
+    function wrapLines(t,mw,ml){if(t.indexOf("\n")>=0){var P2=t.split("\n").filter(Boolean);if(P2.length<=ml)return P2.map(function(l){return fit(x,l,mw);});t=P2.join(" ");}var w=t.split(/\s+/),L=[],c="";for(var i=0;i<w.length;i++){var tt=c?c+" "+w[i]:w[i];if(x.measureText(tt).width<=mw||!c)c=tt;else{L.push(c);c=w[i];if(L.length===ml){c=w.slice(i).join(" ");break;}}}if(L.length<ml)L.push(c);else L[ml-1]=fit(x,L[ml-1]+" "+c,mw);return L.slice(0,ml).map(function(l){return fit(x,l,mw);});}
+    det.forEach(function(r){var cy=ly+cardH/2,T=Math.min(52,cardH-24),tx=P+22+T+20;x.fillStyle="#fff";roundRect(x,P,ly,leftW,cardH,20);x.fill();x.fillStyle="#E6F1EC";roundRect(x,P+22,cy-T/2,T,T,14);x.fill();drawInfoIcon(x,r[0],P+22+T/2,cy,Math.round(T*.27));var vw=leftW-(tx-P)-22;x.font=VF;var vl=wrapLines(String(r[1]),vw,cardH>=96?2:1),bh=22+vl.length*VLH,by=cy-bh/2;x.font="700 16px "+F;x.fillStyle="#7A746A";x.fillText(r[0].toUpperCase(),tx,by+14);x.fillStyle="#111";x.font=VF;vl.forEach(function(l,li){x.fillText(l,tx,by+22+VLH*(li+1)-7);});ly+=cardH+cardGap;});
+    if(note){x.fillStyle="#FFF7E6";roundRect(x,P,ly,leftW,cardH,20);x.fill();var ncy=ly+cardH/2;x.fillStyle="#92400E";x.font=VF;var nw=String(noteTxt).split(/\s+/),nl=[""],nmax=leftW-48;nw.forEach(function(w){var t=nl[nl.length-1]?nl[nl.length-1]+" "+w:w;if(x.measureText(t).width<=nmax||!nl[nl.length-1])nl[nl.length-1]=t;else nl.push(w);});if(nl.length>2){nl=[nl[0],nl.slice(1).join(" ")];}if(nl.length===2)nl[1]=fit(x,nl[1],nmax);else nl[0]=fit(x,nl[0],nmax);var lh=VLH,ty=ncy-((nl.length)*lh)/2+8;x.font="700 16px "+F;x.fillText("BIJZONDERHEDEN",P+24,ty-4);x.font=VF;nl.forEach(function(l,li){x.fillText(l,P+24,ty+24+li*lh);});}
 
+    var frameH=footerY+footerH-fy,frameC=isZaal?TOK.zaalBg:TOK.greenD;x.fillStyle=frameC;roundRect(x,fx,fy,fieldW,frameH,26);x.fill();
     x.save();roundRect(x,fx,fy,fieldW,fieldH,26);x.clip();for(var bb=0;bb<9;bb++){x.fillStyle=bb%2?TOK.stripeB:TOK.stripeA;x.fillRect(fx,fy+bb*fieldH/9,fieldW,fieldH/9+1);}if(isZaal)drawShareZaal(x,fx,fy,fieldW,fieldH);else drawShareField(x,fx,fy,fieldW,fieldH);
     var toonP=weergave(plek),R=Math.max(24,Math.round(fieldW*.066));
     veldN.forEach(function(n){var ss=mToSvg(toonP[n].mx,toonP[n].my),px=fx+(ss.sy/SVG_H)*fieldW,py=fy+(1-ss.sx/SVG_W)*fieldH;px=Math.min(fx+fieldW-R-14,Math.max(fx+R+14,px));py=Math.min(fy+fieldH-R-48,Math.max(fy+R+10,py));drawPlayer(x,n,px,py,R,ph[n],F,n===k);});x.restore();
 
     function footerCard(X,Y,WW,HH,label,tint,labelCol){x.fillStyle=tint;roundRect(x,X,Y,WW,HH,20);x.fill();x.fillStyle=labelCol;x.font="800 15px "+F;x.textAlign="left";x.fillText(label,X+20,Y+30);}
-    footerCard(P,footerY,leftW,footerH,"WISSELS","#ECE9E2","#6B6B6B");
+    var WX=fx,WW=fieldW;x.fillStyle=isZaal?"rgba(11,40,100,.75)":"rgba(255,255,255,.8)";x.font="800 15px "+F;x.textAlign="left";x.fillText("WISSELS",WX+20,footerY+30);
     var wR=26,wFont=18,wPad=20,wGap=14,wCy=footerY+44+wR;
     x.font="800 "+wFont+"px "+F;
     var slots=wis.map(function(n){return{n:n,w:Math.max(2*wR+8,x.measureText(n).width+24)};});
-    var shown=[],used=0,maxW=leftW-2*wPad;
+    var shown=[],used=0,maxW=WW-2*wPad;
     for(var si=0;si<slots.length;si++){var extra=(shown.length?wGap:0)+slots[si].w,rest=slots.length-si-1;if(used+extra+(rest?56:0)>maxW)break;shown.push(slots[si]);used+=extra;}
-    if(shown.length){var wx=P+wPad;shown.forEach(function(o){drawPlayer(x,o.n,wx+o.w/2,wCy,wR,ph[o.n],F,false,true,wFont);wx+=o.w+wGap;});
-      if(shown.length<wis.length){x.fillStyle="#6B6B6B";x.font="800 20px "+F;x.textAlign="left";x.fillText("+"+(wis.length-shown.length),wx+4,wCy+7);}}
-    else{x.fillStyle="#8A857D";x.font="700 20px "+F;x.textAlign="left";x.fillText("Geen wissels",P+wPad,wCy+7);}
-    var ax=fx,afgW=fieldW;footerCard(ax,footerY,afgW,footerH,"AFGEMELD",afg.length?"#FFF0F0":"#ECE9E2",afg.length?"#A92B2B":"#6B6B6B");
-    x.font="700 20px "+F;x.fillStyle=afg.length?"#A92B2B":"#8A857D";x.textAlign="left";var afTxt=afg.length?afg.join(", "):"Niemand";
+    if(shown.length){var wx=WX+wPad;shown.forEach(function(o){drawPlayer(x,o.n,wx+o.w/2,wCy,wR,ph[o.n],F,false,false,wFont);wx+=o.w+wGap;});
+      if(shown.length<wis.length){x.fillStyle=isZaal?"#0B2864":"#fff";x.font="800 20px "+F;x.textAlign="left";x.fillText("+"+(wis.length-shown.length),wx+4,wCy+7);}}
+    else{x.fillStyle="#8A857D";x.fillStyle=isZaal?"#0B2864":"#fff";x.font=VF;x.textAlign="left";x.fillText("Geen wissels",WX+wPad,wCy+8);}
+    var ax=P,afgW=leftW;footerCard(ax,footerY,afgW,footerH,"AFGEMELD",afg.length?"#FFF0F0":"#ECE9E2",afg.length?"#A92B2B":"#6B6B6B");
+    x.font=VF;x.fillStyle=afg.length?"#A92B2B":"#8A857D";x.textAlign="left";var afTxt=afg.length?afg.join(", "):"Niemand";
     function wrapFooterText(txt,maxW,maxLines){var words=txt.split(/\s+/),lines=[],line="";for(var wi=0;wi<words.length;wi++){var test=line?(line+" "+words[wi]):words[wi];if(x.measureText(test).width<=maxW){line=test;}else{if(line)lines.push(line);line=words[wi];if(lines.length===maxLines-1)break;}}if(line&&lines.length<maxLines)lines.push(line);if(lines.join(" ").length<txt.length&&lines.length){var rest=txt.slice(lines.slice(0,-1).join(" ").length).trim();lines[lines.length-1]=fit(x,rest,maxW);}return lines;}
-    var afLines=wrapFooterText(afTxt,afgW-40,3),afStart=footerY+66;afLines.forEach(function(line,li){x.fillText(line,ax+20,afStart+li*27);});
+    var afLines=wrapFooterText(afTxt,afgW-40,3),afStart=footerY+68;afLines.forEach(function(line,li){x.fillText(line,ax+20,afStart+li*VLH);});
     // Donkere onderband: sluit de kaart af in dezelfde stijl als de kop, zodat de afgeronde onderhoeken zichtbaar zijn.
     var bb2=x.createLinearGradient(0,bandY,W,bandY+bandH);bb2.addColorStop(0,"#101312");bb2.addColorStop(.58,"#0B1D17");bb2.addColorStop(1,"#064B38");x.fillStyle=bb2;x.fillRect(0,bandY,W,H-bandY);
     x.fillStyle=accentFill(x,W,!!(m&&m.type!=="Thuis"));x.fillRect(0,bandY,W,6);
@@ -1554,9 +1559,8 @@ function poster(){
     function fit(t,w){t=String(t);if(x.measureText(t).width<=w)return t;while(t.length>3&&x.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…";}
     var blocks=groups.map(function(g){var ms=g.matches,m=ms[0],lines=[];
       var loc=pxFirst(ms,"locatie");if(loc)lines.push(loc+(pxFirst(ms,"veld")?" · veld "+pxFirst(ms,"veld"):""));
-      var verz=pxFirst(ms,"tijd_verzamelen"),pv=pxFirst(ms,"plaats_verzamelen");lines.push("Verzamelen "+(verz||"NNB")+(pv?" · "+pv:""));
+      var verz=pxFirst(ms,"tijd_verzamelen"),pv=pxFirst(ms,"plaats_verzamelen");lines.push("Verzamelen "+(pxVerz(verz,pv)||"NNB"));var rj=pxFirst(ms,"rijden");if(rj&&rj.length)lines.push("Rijden "+rj.join(", "));
       var t=[];if(per(ms,"fluiten"))t.push("Fluiten "+per(ms,"fluiten"));if(per(ms,"keeper"))t.push("Keepen "+per(ms,"keeper"));if(pxFirst(ms,"fruit"))t.push("Fruit "+pxFirst(ms,"fruit"));if(t.length)lines.push(t.join(" · "));
-      var rj=pxFirst(ms,"rijden");if(rj&&rj.length)lines.push("Rijden "+rj.join(", "));
       if(per(ms,"tenue"))lines.push("Tenue "+per(ms,"tenue"));
       var notes=[];ms.forEach(function(q){var b=q.bijzonderheden;if(b&&!/^zaalhockey$/i.test(b)&&notes.indexOf(b)<0)notes.push(b);});
       var h=36+ms.length*48+lines.length*36+(notes.length?44:0)+22;return{g:g,ms:ms,m:m,lines:lines,note:notes.join(" · "),h:Math.max(200,h)};});
